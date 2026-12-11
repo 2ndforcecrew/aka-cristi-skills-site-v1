@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AKA.CRISTI Skills — 可验证、可移植的 Agent 技能工程体系</title>
+  <meta name="description" content="AKA.CRISTI Skills (v1.2.0) — 包含 34 个专业 Agent Skills、4 个专业角色、7 个 CLI 子命令、7 个 MCP 工具、53 条确定性 Eval 规则与 Visual Design 全流程引擎。" />
+  <meta property="og:title" content="AKA.CRISTI Skills — 可验证、可移植的 Agent 技能工程体系" />
+  <meta property="og:description" content="34 个 Skills（全部可安装）、53 条确定性评测规则、1163 项测试通过、Visual Design 47 案例与 13 风格模块。" />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <style>
+    :root {
+      --bg: #07090f;
+      --surface: rgba(14, 19, 31, 0.84);
+      --surface-elevated: rgba(21, 28, 46, 0.92);
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #22d3ee;
+      --accent-2: #818cf8;
+      --accent-green: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hover: rgba(34, 211, 238, 0.48);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-display: 'Space Grotesk', 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(34, 211, 238, 0.14), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 90% 25%, rgba(129, 140, 248, 0.10), transparent 65%);
+      background-attachment: fixed;
+    }
+
+    /* Three.js WebGL Stage + 3D Canvas Fallback */
+    #threeCanvas, #fallback3dCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Scroll Progress Bar */
+    #scrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2.5px;
+      z-index: 80;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-green));
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.7);
+    }
+
+    header, main, footer { position: relative; z-index: 1; }
+
+    a { color: inherit; text-decoration: none; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Nav */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(7, 9, 15, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 14px var(--accent);
+      animation: dotGlow 2.8s ease-in-out infinite;
+    }
+
+    @keyframes dotGlow {
+      0%, 100% { box-shadow: 0 0 10px rgba(34, 211, 238, 0.7); transform: scale(1); }
+      50% { box-shadow: 0 0 20px rgba(129, 140, 248, 0.95); transform: scale(1.18); }
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .nav-links a {
+      position: relative;
+      transition: color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -4px;
+      width: 100%;
+      height: 1.5px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .nav-links a:hover { color: var(--text-primary); }
+    .nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-gh {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-gh:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-elevated);
+      transform: translateY(-1px);
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    /* Hero */
+    .hero { padding: 76px 0 42px; }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      background: rgba(34, 211, 238, 0.1);
+      color: var(--accent);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+    }
+
+    .pill.purple {
+      background: rgba(129, 140, 248, 0.1);
+      color: #a5b4fc;
+      border-color: rgba(129, 140, 248, 0.28);
+    }
+
+    .pill.green {
+      background: rgba(52, 211, 153, 0.1);
+      color: var(--accent-green);
+      border-color: rgba(52, 211, 153, 0.28);
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(120deg, #f8fafc 10%, #22d3ee 45%, #818cf8 75%, #34d399 95%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: gradientFlow 6s linear infinite;
+    }
+
+    @keyframes gradientFlow {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    .hero-desc {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-width: 58ch;
+      margin-bottom: 28px;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      background: linear-gradient(135deg, #06b6d4, #6366f1);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(34, 211, 238, 0.24);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+
+    .btn-primary::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.55s ease;
+    }
+
+    .btn-primary:hover::after { left: 150%; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(34, 211, 238, 0.36); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 500;
+      font-size: 0.95rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-elevated);
+      transform: translateY(-2px);
+    }
+
+    /* Hero Terminal Card */
+    .terminal-wrap {
+      position: relative;
+      border-radius: var(--radius-lg);
+      padding: 1.5px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.5), rgba(129, 140, 248, 0.28), rgba(52, 211, 153, 0.4));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62), 0 0 40px rgba(34, 211, 238, 0.14);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .terminal-wrap:hover { transform: translateY(-4px); }
+
+    .terminal-card {
+      background: rgba(9, 14, 25, 0.94);
+      backdrop-filter: blur(12px);
+      border-radius: calc(var(--radius-lg) - 1.5px);
+      overflow: hidden;
+    }
+
+    .terminal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dots { display: flex; gap: 7px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot.r { background: #ef4444; }
+    .dot.y { background: #f59e0b; }
+    .dot.g { background: #10b981; }
+
+    .terminal-title {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .terminal-body {
+      padding: 18px 20px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.75;
+      color: #cbd5e1;
+    }
+
+    .t-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 14px;
+      background: var(--accent);
+      vertical-align: middle;
+      margin-left: 4px;
+      animation: blinkCursor 1s steps(2, start) infinite;
+    }
+
+    @keyframes blinkCursor { to { opacity: 0; } }
+
+    .t-cmd { color: var(--accent); }
+    .t-ok { color: var(--accent-green); }
+    .t-dim { color: #64748b; }
+    .t-hl { color: #a5b4fc; }
+
+    /* Stats Strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 14px;
+      margin: 28px 0 34px;
+    }
+
+    .spotlight-card {
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      will-change: transform;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .spotlight-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        340px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(34, 211, 238, 0.16),
+        transparent 60%
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .spotlight-card:hover::before { opacity: 1; }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 16px;
+    }
+
+    .stat-card:hover { border-color: var(--border-hover); }
+
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .stat-val span { color: var(--accent); font-size: 1.1rem; }
+
+    .stat-label {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Infinite Marquee Ribbon */
+    .marquee-wrap {
+      overflow: hidden;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: rgba(14, 19, 31, 0.65);
+      backdrop-filter: blur(8px);
+      padding: 12px 0;
+      margin-bottom: 12px;
+      mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    }
+
+    .marquee-track {
+      display: flex;
+      gap: 28px;
+      width: max-content;
+      animation: marqueeScroll 32s linear infinite;
+    }
+
+    .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .marquee-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .marquee-item .m-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Section Commons */
+    .section {
+      padding: 64px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+      letter-spacing: -0.02em;
+    }
+
+    .section-sub {
+      color: var(--text-muted);
+      max-width: 60ch;
+      font-size: 0.96rem;
+    }
+
+    /* Skills Explorer */
+    .explorer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+      align-items: center;
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tab-btn:hover { color: var(--text-primary); border-color: rgba(255,255,255,0.22); transform: translateY(-1px); }
+
+    .tab-btn.active {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.18);
+    }
+
+    .search-box {
+      position: relative;
+      min-width: 260px;
+      flex: 0 1 320px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-family: inherit;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12);
+    }
+
+    .search-input::placeholder { color: #64748b; }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .skill-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .skill-card:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-elevated);
+    }
+
+    .skill-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .skill-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+    }
+
+    .skill-tag.native { background: rgba(34, 211, 238, 0.12); color: var(--accent); }
+    .skill-tag.vendor { background: rgba(129, 140, 248, 0.12); color: #a5b4fc; }
+    .skill-tag.ref-only { background: rgba(251, 191, 36, 0.12); color: var(--accent-amber); }
+
+    .skill-name {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .skill-slug {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    .skill-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      flex: 1;
+    }
+
+    .skill-more {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.2s ease;
+    }
+
+    .skill-card:hover .skill-more { transform: translateX(4px); }
+
+    /* Visual Design Showcase */
+    .showcase-panel {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+
+    .showcase-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    .showcase-content {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .step-box {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .step-box:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .step-title { font-weight: 600; font-size: 0.92rem; margin-bottom: 4px; }
+    .step-text { font-size: 0.82rem; color: var(--text-muted); }
+
+    .metric-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      gap: 10px;
+    }
+
+    .metric-row code {
+      font-family: var(--font-mono);
+      color: var(--accent-green);
+      background: rgba(52, 211, 153, 0.1);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+
+    /* Bento Other Features */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .bento-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bento-card:hover { border-color: var(--border-hover); }
+    .bento-card.span-2 { grid-column: span 2; }
+
+    .bento-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(34, 211, 238, 0.12);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    .bento-card h3 { font-family: var(--font-display); font-size: 1.15rem; }
+    .bento-card p { font-size: 0.9rem; color: var(--text-muted); }
+
+    .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    /* Compatibility Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+    th, td { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+    th {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .status-ok { background: rgba(52, 211, 153, 0.14); color: var(--accent-green); }
+    .status-warn { background: rgba(251, 191, 36, 0.14); color: var(--accent-amber); }
+    .status-block { background: rgba(251, 113, 133, 0.14); color: var(--accent-rose); }
+
+    /* Install Box */
+    .install-box {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+
+    .code-panel {
+      margin-top: 16px;
+      background: #06080d;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .code-panel pre {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .copy-btn:hover { background: rgba(34, 211, 238, 0.22); transform: translateY(-1px); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(3, 5, 10, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-hover);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-close {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .modal-close:hover { color: var(--text-primary); border-color: var(--text-muted); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 70;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--accent-green);
+      color: var(--accent-green);
+      font-size: 0.86rem;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    footer {
+      padding: 40px 0 56px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track, .gradient-text, .brand-dot, .t-cursor { animation: none !important; }
+    }
+
+    @media (max-width: 1024px) {
+      .hero-grid, .showcase-content { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(3, 1fr); }
+      .skills-grid, .bento-grid { grid-template-columns: repeat(2, 1fr); }
+      .bento-card.span-2 { grid-column: span 2; }
+    }
+
+    @media (max-width: 720px) {
+      .nav-links { display: none; }
+      .mobile-menu-btn { display: inline-flex; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .skills-grid, .bento-grid, .pipeline-steps { grid-template-columns: 1fr; }
+      .bento-card.span-2 { grid-column: span 1; }
+      .code-panel { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scrollProgress" aria-hidden="true"></div>
+  <canvas id="threeCanvas" aria-hidden="true"></canvas>
+  <canvas id="fallback3dCanvas" aria-hidden="true" style="display:none;"></canvas>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>AKA.CRISTI Skills</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#skills">34 项技能库</a>
+        <a href="#visual-engine">Visual Design</a>
+        <a href="#features">系统架构与功能</a>
+        <a href="#compatibility">宿主兼容性</a>
+        <a href="#install">快速安装</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn-gh" href="https://github.com/2ndforcecrew/aka-cristi-skills" target="_blank" rel="noopener noreferrer">
+          GitHub 仓库 ↗
+        </a>
+        <button id="mobileNavBtn" class="mobile-menu-btn" aria-label="展开导航菜单">☰</button>
+      </div>
+    </div>
+    <div id="mobileNavDrawer" style="display:none; padding: 12px 24px 18px; border-top: 1px solid var(--border); background: var(--surface);">
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:0.92rem;">
+        <a href="#skills" class="mobile-link">34 项技能库</a>
+        <a href="#visual-engine" class="mobile-link">Visual Design 引擎</a>
+        <a href="#features" class="mobile-link">系统架构与功能</a>
+        <a href="#compatibility" class="mobile-link">宿主兼容性</a>
+        <a href="#install" class="mobile-link">快速安装</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="badge-row hero-anim">
+            <span class="pill">v1.2.0</span>
+            <span class="pill purple">MIT License · Python 98.3%</span>
+            <span class="pill green">1163 Tests Passing</span>
+          </div>
+          <h1 class="hero-anim">
+            <span class="gradient-text">可验证、可移植的</span><br />
+            Agent 技能工程体系
+          </h1>
+          <p class="hero-desc hero-anim">
+            <strong>AKA.CRISTI Skills</strong> 是一套经过严格评测与安全门禁验证的 Agent 技能合集与安全安装器。内置 <strong>34 个原生 Skill</strong>（9 个编排/视觉核心 + 25 个工程扩展）、<strong>4 个专业角色</strong>、<strong>7 个 CLI 子命令</strong>与 <strong>7 个 MCP 工具</strong>，打通从需求深挖、双引擎开发到设计交付与自动化验证的完整闭环。
+          </p>
+          <div class="hero-cta hero-anim">
+            <a href="#skills" class="btn-primary">浏览全部 34 个 Skills →</a>
+            <a href="#install" class="btn-secondary">一键安装命令</a>
+          </div>
+        </div>
+
+        <div class="terminal-wrap hero-term-anim">
+          <div class="terminal-card" aria-label="CLI 快速运行示例">
+            <div class="terminal-header">
+              <div class="dots" aria-hidden="true">
+                <span class="dot r"></span>
+                <span class="dot y"></span>
+                <span class="dot g"></span>
+              </div>
+              <span class="terminal-title">aka-skills · quick_install</span>
+            </div>
+            <div class="terminal-body">
+              <div class="t-line"><span class="t-cmd">$</span> git clone https://github.com/2ndforcecrew/aka-cristi-skills.git</div>
+              <div class="t-line"><span class="t-cmd">$</span> python3 -m tools.quick_install --apply</div>
+              <div class="t-line t-dim">────────────────────────────────────────</div>
+              <div class="t-line"><span class="t-ok">✓</span> 全局规范 AGENTS.md (12 条工作记忆) 已部署</div>
+              <div class="t-line"><span class="t-ok">✓</span> 4 个专业角色: <span class="t-hl">Research · Coding · QA · Automation</span></div>
+              <div class="t-line"><span class="t-ok">✓</span> 34 个可安装 Skills 已写入并执行事务校验</div>
+              <div class="t-line"><span class="t-ok">✓</span> Eval 规则门禁: 53/53（全部原生）</div>
+              <div class="t-line"><span class="t-cmd">$</span> aka-skills serve <span class="t-dim"># 启动 stdio MCP Server</span><span class="t-cursor" aria-hidden="true"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="stats-grid">
+          <div class="stat-card spotlight-card gs-stat">
+            <div class="stat-val"><span class="count-num" data-target="34">34</span><span>个</span></div>
+            <div class="stat-label">Skills（全部可安装）</div>
+          </div>
+          <div class="stat-card spotlight-card gs-stat">
+            <div class="stat-val"><span class="count-num" data-target="53">53</span><span>条</span></div>
+            <div class="stat-label">确定性 Eval 评测规则</div>
+          </div>
+          <div class="stat-card spotlight-card gs-stat">
+            <div class="stat-val"><span class="count-num" data-target="1163">1163</span><span>项</span></div>
+            <div class="stat-label">自动化测试全部通过</div>
+          </div>
+          <div class="stat-card spotlight-card gs-stat">
+            <div class="stat-val"><span class="count-num" data-target="47">47</span><span>+</span></div>
+            <div class="stat-label">Visual Design 案例与 13 风格</div>
+          </div>
+          <div class="stat-card spotlight-card gs-stat">
+            <div class="stat-val">7<span>/</span>7</div>
+            <div class="stat-label">CLI 子命令与 MCP 工具</div>
+          </div>
+          <div class="stat-card spotlight-card gs-stat">
+            <div class="stat-val"><span class="count-num" data-target="4">4</span><span>位</span></div>
+            <div class="stat-label">专业角色定义 &amp; 22 条规则</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee-wrap" aria-hidden="true">
+      <div class="marquee-track">
+        <span class="marquee-item"><span class="m-dot"></span>CHEF Orchestrator</span>
+        <span class="marquee-item"><span class="m-dot"></span>Dual-Engine Routing (Factory + Studio)</span>
+        <span class="marquee-item"><span class="m-dot"></span>Visual Design · 47 Cases &amp; 13 Styles</span>
+        <span class="marquee-item"><span class="m-dot"></span>36 Motion Presets (motion-lib)</span>
+        <span class="marquee-item"><span class="m-dot"></span>Awwwards 24 SOTD References</span>
+        <span class="marquee-item"><span class="m-dot"></span>53 Deterministic Eval Rules</span>
+        <span class="marquee-item"><span class="m-dot"></span>1163 Tests Passing</span>
+        <span class="marquee-item"><span class="m-dot"></span>stdio MCP Server (7 Tools)</span>
+        <span class="marquee-item"><span class="m-dot"></span>Windows GUI &amp; EXE Packaging</span>
+        <span class="marquee-item"><span class="m-dot"></span>CHEF Orchestrator</span>
+        <span class="marquee-item"><span class="m-dot"></span>Dual-Engine Routing (Factory + Studio)</span>
+        <span class="marquee-item"><span class="m-dot"></span>Visual Design · 47 Cases &amp; 13 Styles</span>
+        <span class="marquee-item"><span class="m-dot"></span>36 Motion Presets (motion-lib)</span>
+        <span class="marquee-item"><span class="m-dot"></span>Awwwards 24 SOTD References</span>
+        <span class="marquee-item"><span class="m-dot"></span>53 Deterministic Eval Rules</span>
+        <span class="marquee-item"><span class="m-dot"></span>1163 Tests Passing</span>
+        <span class="marquee-item"><span class="m-dot"></span>stdio MCP Server (7 Tools)</span>
+        <span class="marquee-item"><span class="m-dot"></span>Windows GUI &amp; EXE Packaging</span>
+      </div>
+    </div>
+
+    <section id="skills" class="section">
+      <div class="container">
+        <div class="section-head gs-reveal">
+          <div>
+            <div class="section-kicker">Complete Skill Catalog</div>
+            <h2 class="section-title">全部 34 个 Skill 功能全览</h2>
+          </div>
+          <p class="section-sub">
+            包含 34 个原生 Skill（9 个自研核心 + 25 个工程化 Skill）。点击任意卡片查看详细特性。
+          </p>
+        </div>
+
+        <div class="explorer-controls gs-reveal">
+          <div class="filter-tabs" role="tablist" aria-label="Skill 分类筛选">
+            <button class="tab-btn active" data-filter="all">全部 (34)</button>
+            <button class="tab-btn" data-filter="native">原生核心 (9)</button>
+            <button class="tab-btn" data-filter="engineering">工程扩展 (25)</button>
+            <button class="tab-btn" data-filter="design">设计 &amp; 前端</button>
+            <button class="tab-btn" data-filter="orchestration">编排 &amp; 质量</button>
+          </div>
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="skillSearch" class="search-input" type="search" placeholder="搜索 Skill 名称或功能关键词..." aria-label="搜索 Skill" />
+          </div>
+        </div>
+
+        <div id="skillsGrid" class="skills-grid"></div>
+      </div>
+    </section>
+
+    <section id="visual-engine" class="section">
+      <div class="container">
+        <div class="section-head gs-reveal">
+          <div>
+            <div class="section-kicker">Flagship Capability</div>
+            <h2 class="section-title">Visual Design 全流程与双引擎体系</h2>
+          </div>
+          <p class="section-sub">
+            从一句话 Brief 到可交付设计产物，结合 47 个设计案例、13 个风格模块与 36 种本地动效选型，打造品牌中立的高水准体验。
+          </p>
+        </div>
+
+        <div class="showcase-panel gs-reveal">
+          <div class="showcase-tabs">
+            <button class="tab-btn active" data-showcase="pipeline">Web 6 步子流水线</button>
+            <button class="tab-btn" data-showcase="styles">47 案例 · 13 风格 · 36 动效</button>
+            <button class="tab-btn" data-showcase="qa">审美 QA 与性能指标</button>
+          </div>
+          <div id="showcaseBody" class="showcase-content"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head gs-reveal">
+          <div>
+            <div class="section-kicker">Architecture &amp; Tooling</div>
+            <h2 class="section-title">其他核心功能与工程底座</h2>
+          </div>
+          <p class="section-sub">
+            除了 34 个 Skill 本身，仓库还提供完整的 CLI、MCP Server、确定性评测门禁、安全审计与跨平台安装器。
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <div class="bento-card spotlight-card gs-bento">
+            <div class="bento-icon">01</div>
+            <h3>4 个专业 Agent 角色</h3>
+            <p>位于 <code style="font-family:var(--font-mono)">agents/</code> 目录，配合 22 条共享训练规则与 12 条 <code style="font-family:var(--font-mono)">AGENTS.md</code> 全局工作记忆协同工作。</p>
+            <div class="chip-list">
+              <span class="chip">aka_research</span>
+              <span class="chip">aka_coding</span>
+              <span class="chip">aka_qa</span>
+              <span class="chip">aka_automation</span>
+            </div>
+          </div>
+
+          <div class="bento-card spotlight-card gs-bento">
+            <div class="bento-icon">02</div>
+            <h3>7 个 CLI 子命令</h3>
+            <p><code style="font-family:var(--font-mono)">aka-skills</code> 命令行工具覆盖完整生命周期管理，支持安装事务与异常回滚。</p>
+            <div class="chip-list">
+              <span class="chip">install</span>
+              <span class="chip">verify</span>
+              <span class="chip">status</span>
+              <span class="chip">list</span>
+              <span class="chip">preflight</span>
+              <span class="chip">serve</span>
+              <span class="chip">update</span>
+            </div>
+          </div>
+
+          <div class="bento-card spotlight-card gs-bento">
+            <div class="bento-icon">03</div>
+            <h3>7 个 MCP 工具</h3>
+            <p>通过 <code style="font-family:var(--font-mono)">aka-skills serve</code> 启动 stdio MCP Server，供外部宿主 Agent 直接调用能力。</p>
+            <div class="chip-list">
+              <span class="chip">列出 Skills</span>
+              <span class="chip">读取详情</span>
+              <span class="chip">设计案例检索</span>
+              <span class="chip">安装预览</span>
+              <span class="chip">验证 &amp; 状态</span>
+            </div>
+          </div>
+
+          <div class="bento-card spotlight-card span-2 gs-bento">
+            <div class="bento-icon">04</div>
+            <h3>确定性评测框架 &amp; 安全发布门禁</h3>
+            <p>内置 <code style="font-family:var(--font-mono)">evals/</code> 评测框架（53 条规则，全部原生，无 LLM、无网络依赖），结合 6 项发布门禁与安全审计报告（<code style="font-family:var(--font-mono)">security-findings.json</code> / <code style="font-family:var(--font-mono)">security-review.md</code>），以及 10 个固定章节的统一 Skill 标准。</p>
+            <div class="chip-list">
+              <span class="chip">1163 项测试通过</span>
+              <span class="chip">结构 evals 34/34</span>
+              <span class="chip">路由 evals 53/53</span>
+              <span class="chip">34 Skills 隔离安装演练通过</span>
+              <span class="chip">安装事务与回滚</span>
+            </div>
+          </div>
+
+          <div class="bento-card spotlight-card gs-bento">
+            <div class="bento-icon">05</div>
+            <h3>Windows 支持与多语言文档</h3>
+            <p>支持 Windows Job Object runner、GUI 安装器与 EXE 打包（<code style="font-family:var(--font-mono)">chef-gui.spec</code>），并提供 Personal AI Workspace 与 GitHub 同步及 6 种语言 README。</p>
+            <div class="chip-list">
+              <span class="chip">简体/繁体中文</span>
+              <span class="chip">FR · JA · KO</span>
+              <span class="chip">GUI / EXE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="compatibility" class="section">
+      <div class="container">
+        <div class="section-head gs-reveal">
+          <div>
+            <div class="section-kicker">Compatibility &amp; Reality</div>
+            <h2 class="section-title">多宿主兼容性与真实验收状态</h2>
+          </div>
+          <p class="section-sub">
+            如实呈现各主流 Agent 宿主的适配进度与实机验收状态（基于仓库 <code style="font-family:var(--font-mono)">v1.2.0</code> 文档记录）。
+          </p>
+        </div>
+
+        <div class="table-wrap gs-reveal">
+          <table>
+            <thead>
+              <tr>
+                <th>宿主 / 平台</th>
+                <th>当前支持状态</th>
+                <th>验收说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Codex</strong></td>
+                <td><span class="status-badge status-ok">支持真实安装</span></td>
+                <td>CLI 与文件部署完整可用；4 个角色（Research/Coding/QA/Automation）实机调用验收目前标记为 <code>BLOCKED</code>。</td>
+              </tr>
+              <tr>
+                <td><strong>WorkBuddy / CodeBuddy</strong></td>
+                <td><span class="status-badge status-ok">实测可读取</span></td>
+                <td>实测可读取用户级 <code>~/.workbuddy/skills</code> 目录；加载验收为 <code>NOT_RUN</code>。</td>
+              </tr>
+              <tr>
+                <td><strong>Claude Code / Gemini CLI / OpenCode</strong></td>
+                <td><span class="status-badge status-warn">文件已适配</span></td>
+                <td>已完成目标目录与格式适配，端到端加载/调用为 <code>NOT_RUN</code> 或未验证。</td>
+              </tr>
+              <tr>
+                <td><strong>Hermes / ChatGPT</strong></td>
+                <td><span class="status-badge status-block">明确不支持 (BLOCKED)</span></td>
+                <td>受限于宿主运行环境，当前明确标记为不支持。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-head gs-reveal">
+          <div>
+            <div class="section-kicker">Start Here</div>
+            <h2 class="section-title">快速安装与运行</h2>
+          </div>
+          <p class="section-sub">
+            前置条件：Git、Python 3.11+、目标 Agent（如 Codex）已安装并登录。本页面为纯静态单文件 <code style="font-family:var(--font-mono)">index.html</code>，可直接部署至 Cloudflare Pages 或 GitHub Pages。
+          </p>
+        </div>
+
+        <div class="install-box gs-reveal">
+          <div class="filter-tabs" role="tablist" aria-label="安装命令切换">
+            <button class="tab-btn active" data-cmd="quick">一键安装 (Quick Install)</button>
+            <button class="tab-btn" data-cmd="wizard">交互式向导 (Full Setup)</button>
+            <button class="tab-btn" data-cmd="update">更新 Skills</button>
+            <button class="tab-btn" data-cmd="mcp">启动 MCP Server</button>
+          </div>
+          <div class="code-panel">
+            <pre id="installCode">git clone https://github.com/2ndforcecrew/aka-cristi-skills.git
+cd aka-cristi-skills
+python3 -m tools.quick_install --apply</pre>
+            <button id="copyCmdBtn" class="copy-btn">复制命令</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>AKA.CRISTI Skills</strong> · v1.2.0 · MIT License</div>
+      <div>
+        <a href="https://github.com/2ndforcecrew/aka-cristi-skills" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">
+          github.com/2ndforcecrew/aka-cristi-skills ↗
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="skillModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div id="modalBadgeRow" style="margin-bottom:8px;"></div>
+          <h3 id="modalTitle" style="font-family:var(--font-display); font-size:1.35rem;"></h3>
+          <div id="modalSlug" style="font-family:var(--font-mono); font-size:0.82rem; color:#64748b; margin-top:2px;"></div>
+        </div>
+        <button id="modalCloseBtn" class="modal-close" aria-label="关闭弹窗">✕ 关闭</button>
+      </div>
+      <p id="modalDesc" style="color:var(--text-secondary); font-size:0.95rem; line-height:1.65; margin-bottom:16px;"></p>
+      <div id="modalExtra" style="font-size:0.85rem; color:var(--text-muted); padding:12px 14px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border);"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">已复制到剪贴板</div>
+
+  <script>
+    const SKILLS = [
+      { name: "CHEF Orchestrator", slug: "chef-orchestrator", type: "native", core: true, cat: "orchestration", installable: true, desc: "总指挥：负责理解目标、任务规划、多步骤与多角色调度、异常恢复与最终验证。" },
+      { name: "CHEF Control Center", slug: "chef-control-center", type: "native", core: true, cat: "orchestration", installable: true, desc: "工作追踪：追踪 Agent 实际工作状态，记录进度、失败原因、重试次数与验证证据。" },
+      { name: "Dual-Engine Routing", slug: "dual-engine-routing", type: "native", core: true, cat: "orchestration", installable: true, desc: "双引擎路由：协调 Factory（工程引擎）与 Studio（体验引擎）双引擎路由与独立评审。" },
+      { name: "Verified Change Loop", slug: "verified-change-loop", type: "native", core: true, cat: "orchestration", installable: true, desc: "验证闭环：执行“复现 -> 修复 -> 回归 -> 复核”流程，确保改动必须经过实际验证。" },
+      { name: "Feature Journey Map", slug: "feature-journey-map", type: "native", core: true, cat: "orchestration", installable: true, desc: "功能路径地图：从真实用户入口出发，验证完整且实际可走通的功能路径。" },
+      { name: "Skill Evaluation Gate", slug: "skill-evaluation-gate", type: "native", core: true, cat: "orchestration", installable: true, desc: "技能评估门禁：评估 Skill 的风险、质量、宿主兼容性以及发布验证证据。" },
+      { name: "Visual Design", slug: "visual-design", type: "native", core: true, cat: "design", installable: true, desc: "视觉设计全流程：品牌中立，覆盖 8 种交付类型、6 步 Web 子流水线、47 个设计案例、13 个风格模块与 36 种动效选型，强制中文排版与 LCP/CLS 指标。" },
+      { name: "Awwwards Web Design", slug: "awwwards-web-design", type: "native", core: true, cat: "design", installable: true, desc: "Awwwards 风格网页设计：提供高端网页设计方向、模式库与 24 个 SOTD（Site of the Day）参考案例。" },
+      { name: "interview-me", slug: "interview-me", type: "native", core: true, cat: "orchestration", installable: true, desc: "需求深挖访谈：采用“一次一问、每问附推荐答案”的交互方式，将模糊需求收敛至约 95% 确定度后再开工。" },
+      { name: "Accessibility Engineering", slug: "accessibility-engineering", type: "native", cat: "design", installable: true, desc: "无障碍工程：确保语义化标签、键盘导航、屏幕阅读器与对比度符合无障碍标准。" },
+      { name: "API & Interface Design", slug: "api-and-interface-design", type: "native", cat: "engineering", installable: true, desc: "API 与接口设计：规范接口契约、错误语义、版本兼容与调用体验。" },
+      { name: "Browser Testing with DevTools", slug: "browser-testing-with-devtools", type: "native", cat: "orchestration", installable: true, desc: "基于 DevTools 的浏览器测试：利用浏览器开发者工具进行自动化调试与端到端验证。" },
+      { name: "CI/CD & Automation", slug: "ci-cd-and-automation", type: "native", cat: "engineering", installable: true, desc: "CI/CD 与自动化：构建持续集成、测试门禁与自动化发布流水线。" },
+      { name: "Code Review & Quality", slug: "code-review-and-quality", type: "native", cat: "orchestration", installable: true, desc: "代码审查与质量：系统化审查代码结构、潜在缺陷与可维护性。" },
+      { name: "Code Simplification", slug: "code-simplification", type: "native", cat: "engineering", installable: true, desc: "代码简化：消除冗余抽象与过度复杂逻辑，提升可读性。" },
+      { name: "Constraint-Driven Development", slug: "constraint-driven-development", type: "native", cat: "engineering", installable: true, desc: "约束驱动开发：围绕明确边界与不变量推进实现，降低回归风险。" },
+      { name: "Context Engineering", slug: "context-engineering", type: "native", cat: "orchestration", installable: true, desc: "上下文工程：高效组织与裁剪 Agent 上下文窗口，提升推理准确度。" },
+      { name: "Debugging & Error Recovery", slug: "debugging-and-error-recovery", type: "native", cat: "orchestration", installable: true, desc: "调试与错误恢复：系统化定位根因并构建可恢复的异常处理路径。" },
+      { name: "Deprecation & Migration", slug: "deprecation-and-migration", type: "native", cat: "engineering", installable: true, desc: "废弃与迁移：平滑规划 API 废弃周期与数据/代码迁移策略。" },
+      { name: "Documentation & ADRs", slug: "documentation-and-adrs", type: "native", cat: "engineering", installable: true, desc: "文档与架构决策记录（ADR）：沉淀关键技术决策、背景与权衡。" },
+      { name: "Doubt-Driven Development", slug: "doubt-driven-development", type: "native", cat: "orchestration", installable: true, desc: "质疑驱动开发：对假设与边界条件主动提出质疑并验证，避免盲目乐观。" },
+      { name: "Frontend UI Engineering", slug: "frontend-ui-engineering", type: "native", cat: "design", installable: true, desc: "前端 UI 工程：配合 Visual Design 实现滚动动效、视频遮罩、墨水擦除转场与组件工程化。" },
+      { name: "Git Workflow & Versioning", slug: "git-workflow-and-versioning", type: "native", cat: "engineering", installable: true, desc: "Git 工作流与版本管理：规范分支策略、提交信息与语义化版本发布。" },
+      { name: "Idea Refine", slug: "idea-refine", type: "native", cat: "orchestration", installable: true, desc: "创意打磨：将初步想法结构化推演并收敛为可执行方案。" },
+      { name: "Incremental Implementation", slug: "incremental-implementation", type: "native", cat: "engineering", installable: true, desc: "增量实现：将大目标拆解为小步快跑、每步可验证的交付增量。" },
+      { name: "Observability & Instrumentation", slug: "observability-and-instrumentation", type: "native", cat: "engineering", installable: true, desc: "可观测性与埋点监控：建立结构化日志、指标采集与链路追踪。" },
+      { name: "Performance Optimization", slug: "performance-optimization", type: "native", cat: "design", installable: true, desc: "性能优化：识别渲染与计算瓶颈，优化加载与运行期性能。" },
+      { name: "Planning & Task Breakdown", slug: "planning-and-task-breakdown", type: "native", cat: "orchestration", installable: true, desc: "规划与任务拆解：将复杂需求分解为依赖清晰、可追踪的执行任务。" },
+      { name: "Security & Hardening", slug: "security-and-hardening", type: "native", cat: "engineering", installable: true, desc: "安全与加固：排查常见漏洞、权限边界与输入校验风险。" },
+      { name: "Shipping & Launch", slug: "shipping-and-launch", type: "native", cat: "engineering", installable: true, desc: "交付与上线：完成上线前核对清单、灰度与发布验证。" },
+      { name: "Source-Driven Development", slug: "source-driven-development", type: "native", cat: "engineering", installable: true, desc: "源码驱动开发：严格以现有源码事实为依据进行修改与扩展。" },
+      { name: "Spec-Driven Development", slug: "spec-driven-development", type: "native", cat: "engineering", installable: true, desc: "规范驱动开发：先撰写明确规格说明再进入编码实现。" },
+      { name: "Test-Driven Development", slug: "test-driven-development", type: "native", cat: "orchestration", installable: true, desc: "测试驱动开发（TDD）：先编写失败测试，再实现功能并持续重构。" },
+      { name: "Using Agent Skills", slug: "using-agent-skills", type: "native", cat: "orchestration", installable: true, desc: "Agent Skills 使用指南：指导 Agent 正确发现、加载与组合各类 Skills。" }
+    ];
+
+    const SHOWCASE_DATA = {
+      pipeline: {
+        left: `
+          <div class="pipeline-steps">
+            <div class="step-box"><div class="step-num">STEP 01</div><div class="step-title">Brief 解析</div><div class="step-text">将一句话需求转化为目标受众、核心信息与 8 种交付类型之一。</div></div>
+            <div class="step-box"><div class="step-num">STEP 02</div><div class="step-title">Direction 方向</div><div class="step-text">从 13 个风格模块与 47 个案例中确立品牌中立视觉基调。</div></div>
+            <div class="step-box"><div class="step-num">STEP 03</div><div class="step-title">Components 组件</div><div class="step-text">构建语义化结构、中文排版阶梯与核心交互组件。</div></div>
+            <div class="step-box"><div class="step-num">STEP 04</div><div class="step-title">States 状态</div><div class="step-text">补全 Hover、Focus、空状态、加载态与交互反馈。</div></div>
+            <div class="step-box"><div class="step-num">STEP 05</div><div class="step-title">Responsive 适配</div><div class="step-text">移动端优先适配，确保触控目标与多断点零溢出。</div></div>
+            <div class="step-box"><div class="step-num">STEP 06</div><div class="step-title">运行态构建验证</div><div class="step-text">按 Brief -> Perceive -> Reason -> Execute -> Verify 闭环校验。</div></div>
+          </div>
+        `,
+        right: `
+          <div>
+            <h3 style="font-family:var(--font-display); margin-bottom:12px;">核心工作流亮点</h3>
+            <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">Visual Design 并非只输出静态视觉稿，而是与 <code style="font-family:var(--font-mono);color:var(--accent);">frontend-ui-engineering</code> 联动落地工程级交互体验。</p>
+            <div class="metric-list">
+              <div class="metric-row"><span>主流程</span><code>Brief → Perceive → Reason → Execute → Verify</code></div>
+              <div class="metric-row"><span>交付覆盖</span><code>8 种交付类型</code></div>
+              <div class="metric-row"><span>Awwwards 参考</span><code>24 个 SOTD 案例</code></div>
+            </div>
+          </div>
+        `
+      },
+      styles: {
+        left: `
+          <div class="pipeline-steps">
+            <div class="step-box"><div class="step-num">47 CASES</div><div class="step-title">47 个设计参考案例</div><div class="step-text">沉淀于 <code style="font-family:var(--font-mono)">references/cases/</code>，支持通过 MCP 工具直接检索。</div></div>
+            <div class="step-box"><div class="step-num">13 STYLES</div><div class="step-title">13 个风格模块</div><div class="step-text">涵盖玻璃拟态、扁平信息图、超大字海报、实验海报、彩色商业海报、超大字网页设计、Beauty Class 等。</div></div>
+            <div class="step-box"><div class="step-num">36 MOTIONS</div><div class="step-title">本地 motion-lib</div><div class="step-text">内置 36 种动效选型，支持 Parallax、Scroll-Triggered、Scroll-Driven、横向滚动、Scroll Snapping、无限滚动、Sticky。</div></div>
+            <div class="step-box"><div class="step-num">EFFECTS</div><div class="step-title">高级视觉遮罩与转场</div><div class="step-text">支持 <code style="font-family:var(--font-mono)">clip-path</code>、<code style="font-family:var(--font-mono)">mask-image</code>、SVG <code style="font-family:var(--font-mono)">clipPath</code>、<code style="font-family:var(--font-mono)">background-clip: text</code> 与全屏墨水面板擦除加载转场。</div></div>
+          </div>
+        `,
+        right: `
+          <div>
+            <h3 style="font-family:var(--font-display); margin-bottom:12px;">风格与动效组合</h3>
+            <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">既能驾驭克制的商业信息图与玻璃拟态界面，也能配合前端工程技能完成高张力的实验性网页动效。</p>
+            <div class="metric-list">
+              <div class="metric-row"><span>设计案例库</span><code>47 个</code></div>
+              <div class="metric-row"><span>风格模块库</span><code>13 个</code></div>
+              <div class="metric-row"><span>本地动效选型</span><code>36 种</code></div>
+            </div>
+          </div>
+        `
+      },
+      qa: {
+        left: `
+          <div class="metric-list">
+            <div class="metric-row"><span>最大内容绘制 (LCP)</span><code>&lt; 2.5s</code></div>
+            <div class="metric-row"><span>累积布局偏移 (CLS)</span><code>&lt; 0.1</code></div>
+            <div class="metric-row"><span>移动端触控目标最小尺寸</span><code>&gt;= 44px</code></div>
+            <div class="metric-row"><span>审美评审量表</span><code>1–5 分制</code></div>
+          </div>
+        `,
+        right: `
+          <div>
+            <h3 style="font-family:var(--font-display); margin-bottom:12px;">证据契约与硬性 QA</h3>
+            <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">强制执行中文排版规范与移动端优先指标，并输出可审计的验证结论状态，拒绝“主观自嗨式”交付。</p>
+            <div class="chip-list">
+              <span class="chip" style="color:var(--accent-green);">VERIFIED</span>
+              <span class="chip" style="color:var(--accent-rose);">FAILED</span>
+              <span class="chip" style="color:var(--accent-amber);">NOT_RUN</span>
+              <span class="chip" style="color:#a5b4fc;">SUBJECTIVE_REVIEW</span>
+            </div>
+          </div>
+        `
+      }
+    };
+
+    const INSTALL_COMMANDS = {
+      quick: `git clone https://github.com/2ndforcecrew/aka-cristi-skills.git\ncd aka-cristi-skills\npython3 -m tools.quick_install --apply`,
+      wizard: `# 交互式安装向导（支持自定义 skills-root 与跳过运行时验证）\npython3 -m tools.quick_install --apply --interactive\n# 或使用项目内置 full_setup 工具与系统快捷脚本：\n# macOS/Linux: ./install-chef.sh   |   Windows: .\\install-chef.ps1`,
+      update: `# macOS / Linux:\npython3 -m aka_skills update --apply\n# Windows PowerShell:\npy -3 -m aka_skills update --apply`,
+      mcp: `# 启动 stdio MCP Server（提供 7 个工具供宿主调用）\naka-skills serve`
+    };
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hasGSAP = typeof gsap !== 'undefined';
+
+    // 1. Scroll Progress Bar
+    const scrollProgress = document.getElementById('scrollProgress');
+    function updateScrollProgress() {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+      scrollProgress.style.transform = `scaleX(${progress})`;
+    }
+    window.addEventListener('scroll', updateScrollProgress, { passive: true });
+    updateScrollProgress();
+
+    // 2. Three.js 3D Cyber Core + Zero-CDN Native 3D Fallback Stage
+    function initFallback3DStage() {
+      const fb = document.getElementById('fallback3dCanvas');
+      if (!fb) return;
+      fb.style.display = 'block';
+      const ctx = fb.getContext('2d');
+      if (!ctx) return;
+
+      let w = 0, h = 0;
+      const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+
+      // Build Icosahedron vertices & edges
+      const phi = (1 + Math.sqrt(5)) / 2;
+      const rawVerts = [
+        [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
+        [0, -1, phi], [0, 1, phi], [0, -1, -phi], [0, 1, -phi],
+        [phi, 0, -1], [phi, 0, 1], [-phi, 0, -1], [-phi, 0, 1]
+      ].map(([x, y, z]) => {
+        const len = Math.hypot(x, y, z);
+        return [x / len, y / len, z / len];
+      });
+
+      const edges = [];
+      for (let i = 0; i < rawVerts.length; i++) {
+        for (let j = i + 1; j < rawVerts.length; j++) {
+          const d = Math.hypot(
+            rawVerts[i][0] - rawVerts[j][0],
+            rawVerts[i][1] - rawVerts[j][1],
+            rawVerts[i][2] - rawVerts[j][2]
+          );
+          if (d < 1.15) edges.push([i, j]);
+        }
+      }
+
+      const stars = Array.from({ length: 140 }, () => ({
+        x: (Math.random() - 0.5) * 2,
+        y: (Math.random() - 0.5) * 2,
+        z: Math.random() * 1.6 + 0.3,
+        r: Math.random() * 1.6 + 0.6,
+        c: Math.random() > 0.5 ? 'rgba(34, 211, 238, 0.7)' : 'rgba(129, 140, 248, 0.7)'
+      }));
+
+      function resize() {
+        w = fb.width = window.innerWidth;
+        h = fb.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      window.addEventListener('pointermove', (e) => {
+        pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+        pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+      }, { passive: true });
+      resize();
+
+      let t = 0;
+      function render() {
+        t += reducedMotion ? 0 : 0.012;
+        pointer.x += (pointer.tx - pointer.x) * 0.05;
+        pointer.y += (pointer.ty - pointer.y) * 0.05;
+        ctx.clearRect(0, 0, w, h);
+
+        // Stars
+        for (const s of stars) {
+          const sx = (s.x + pointer.x * 0.04 * s.z) * (w * 0.55) + w * 0.5;
+          const sy = (s.y + pointer.y * 0.04 * s.z) * (h * 0.55) + h * 0.5;
+          ctx.beginPath();
+          ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = s.c;
+          ctx.fill();
+        }
+
+        // Project 3D Icosahedron Planet
+        const scrollRatio = Math.min(1, (window.scrollY || 0) / 1400);
+        const cx = w < 900 ? w * 0.5 : w * 0.68;
+        const cy = h * 0.42 - scrollRatio * 140;
+        const radius = Math.min(w, h) * 0.24;
+        const ay = t * 0.7 + pointer.x * 0.5;
+        const ax = t * 0.45 + pointer.y * 0.4;
+
+        const cosY = Math.cos(ay), sinY = Math.sin(ay);
+        const cosX = Math.cos(ax), sinX = Math.sin(ax);
+
+        const proj = rawVerts.map(([vx, vy, vz]) => {
+          let x1 = vx * cosY - vz * sinY;
+          let z1 = vx * sinY + vz * cosY;
+          let y2 = vy * cosX - z1 * sinX;
+          let z2 = vy * sinX + z1 * cosX;
+          const scale = 3.2 / (3.2 - z2);
+          return [cx + x1 * radius * scale, cy + y2 * radius * scale, z2];
+        });
+
+        // Orbiting Ring
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * 0.35 + pointer.x * 0.2);
+        ctx.scale(1, 0.36);
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 1.45, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.42)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+
+        // Planet Wireframe Edges
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.44)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        for (const [a, b] of edges) {
+          ctx.moveTo(proj[a][0], proj[a][1]);
+          ctx.lineTo(proj[b][0], proj[b][1]);
+        }
+        ctx.stroke();
+
+        // Planet Nodes
+        for (const [px, py] of proj) {
+          ctx.beginPath();
+          ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(129, 140, 248, 0.85)';
+          ctx.fill();
+        }
+
+        if (!reducedMotion) requestAnimationFrame(render);
+      }
+      render();
+    }
+
+    function initThreeStage() {
+      const canvas = document.getElementById('threeCanvas');
+      if (!canvas || typeof THREE === 'undefined') {
+        initFallback3DStage();
+        return;
+      }
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+      } catch {
+        initFallback3DStage();
+        return;
+      }
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 11;
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const coreGroup = new THREE.Group();
+      coreGroup.position.set(2.2, 0.6, 0);
+      scene.add(coreGroup);
+
+      // Wireframe Icosahedron Core (High visibility)
+      const icoGeo = new THREE.IcosahedronGeometry(2.55, 1);
+      const icoMat = new THREE.MeshBasicMaterial({
+        color: 0x22d3ee,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.42
+      });
+      const icoMesh = new THREE.Mesh(icoGeo, icoMat);
+      coreGroup.add(icoMesh);
+
+      // Inner Glowing Octahedron
+      const innerGeo = new THREE.OctahedronGeometry(1.25, 0);
+      const innerMat = new THREE.MeshBasicMaterial({
+        color: 0x818cf8,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.52
+      });
+      const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+      coreGroup.add(innerMesh);
+
+      // Orbiting Torus Ring
+      const torusGeo = new THREE.TorusGeometry(3.45, 0.022, 12, 100);
+      const torusMat = new THREE.MeshBasicMaterial({
+        color: 0x34d399,
+        transparent: true,
+        opacity: 0.46
+      });
+      const torusMesh = new THREE.Mesh(torusGeo, torusMat);
+      torusMesh.rotation.x = Math.PI * 0.36;
+      coreGroup.add(torusMesh);
+
+      // 850 Ambient Particles
+      const pCount = 850;
+      const positions = new Float32Array(pCount * 3);
+      const colors = new Float32Array(pCount * 3);
+      const c1 = new THREE.Color(0x22d3ee);
+      const c2 = new THREE.Color(0x818cf8);
+
+      for (let i = 0; i < pCount; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 26;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * 18;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 14 - 2;
+        const mix = c1.clone().lerp(c2, Math.random());
+        colors[i * 3] = mix.r;
+        colors[i * 3 + 1] = mix.g;
+        colors[i * 3 + 2] = mix.b;
+      }
+
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      pGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const pMat = new THREE.PointsMaterial({
+        size: 0.075,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.82
+      });
+      const particleSystem = new THREE.Points(pGeo, pMat);
+      scene.add(particleSystem);
+
+      const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+      window.addEventListener('pointermove', (e) => {
+        pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+        pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        coreGroup.position.x = window.innerWidth < 900 ? 0 : 2.2;
+      });
+      if (window.innerWidth < 900) coreGroup.position.x = 0;
+
+      const clock = new THREE.Clock();
+      function animate() {
+        const elapsed = clock.getElapsedTime();
+        const scrollRatio = Math.min(1, (window.scrollY || 0) / 1400);
+
+        pointer.x += (pointer.tx - pointer.x) * 0.05;
+        pointer.y += (pointer.ty - pointer.y) * 0.05;
+
+        icoMesh.rotation.y = elapsed * 0.16 + pointer.x * 0.45;
+        icoMesh.rotation.x = elapsed * 0.1 + pointer.y * 0.35;
+
+        innerMesh.rotation.y = -elapsed * 0.28;
+        innerMesh.rotation.z = elapsed * 0.18;
+
+        torusMesh.rotation.z = elapsed * 0.12;
+        torusMesh.rotation.y = pointer.x * 0.25;
+
+        coreGroup.position.y = 0.6 - scrollRatio * 2.2 + Math.sin(elapsed * 0.8) * 0.16;
+        particleSystem.rotation.y = elapsed * 0.025 + pointer.x * 0.08;
+        particleSystem.rotation.x = -pointer.y * 0.05;
+
+        renderer.render(scene, camera);
+        if (!reducedMotion) requestAnimationFrame(animate);
+      }
+      animate();
+    }
+    initThreeStage();
+
+    // 3. GSAP + ScrollTrigger Choreography
+    function initGSAPAnimations() {
+      if (reducedMotion || !hasGSAP) return;
+      if (typeof ScrollTrigger !== 'undefined') {
+        gsap.registerPlugin(ScrollTrigger);
+      }
+
+      gsap.from('.hero-anim', {
+        y: 26,
+        opacity: 0,
+        duration: 0.75,
+        stagger: 0.1,
+        ease: 'power3.out'
+      });
+
+      gsap.from('.hero-term-anim', {
+        y: 30,
+        scale: 0.96,
+        opacity: 0,
+        duration: 0.85,
+        delay: 0.2,
+        ease: 'power3.out'
+      });
+
+      gsap.from('.t-line', {
+        x: -10,
+        opacity: 0,
+        duration: 0.35,
+        stagger: 0.11,
+        delay: 0.35,
+        ease: 'power2.out'
+      });
+
+      if (typeof ScrollTrigger !== 'undefined') {
+        gsap.from('.gs-stat', {
+          y: 22,
+          opacity: 0,
+          duration: 0.55,
+          stagger: 0.07,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: '.stats-grid',
+            start: 'top 88%',
+            once: true,
+            onEnter: () => {
+              document.querySelectorAll('.count-num').forEach(animateCounter);
+            }
+          }
+        });
+
+        gsap.utils.toArray('.gs-reveal').forEach((el) => {
+          gsap.from(el, {
+            y: 24,
+            opacity: 0,
+            duration: 0.65,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 88%',
+              once: true
+            }
+          });
+        });
+
+        gsap.from('.gs-bento', {
+          y: 26,
+          scale: 0.97,
+          opacity: 0,
+          duration: 0.55,
+          stagger: 0.08,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: '.bento-grid',
+            start: 'top 86%',
+            once: true
+          }
+        });
+      }
+    }
+
+    function animateCounter(el) {
+      if (reducedMotion) return;
+      const target = Number(el.dataset.target);
+      if (hasGSAP) {
+        const obj = { val: 0 };
+        gsap.to(obj, {
+          val: target,
+          duration: 1.0,
+          ease: 'power2.out',
+          onUpdate: () => { el.textContent = Math.round(obj.val); }
+        });
+      }
+    }
+
+    // 4. Spotlight + 3D Tilt
+    function attachTiltSpotlight(el) {
+      if (reducedMotion) return;
+      el.addEventListener('mousemove', (e) => {
+        const rect = el.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        el.style.setProperty('--mouse-x', `${x}px`);
+        el.style.setProperty('--mouse-y', `${y}px`);
+        const rx = ((y / rect.height) - 0.5) * -5;
+        const ry = ((x / rect.width) - 0.5) * 5;
+        el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-3px)`;
+      });
+      el.addEventListener('mouseleave', () => {
+        el.style.transform = '';
+      });
+    }
+    document.querySelectorAll('.spotlight-card').forEach(attachTiltSpotlight);
+
+    // 5. Skills Explorer with GSAP Staggered Transitions
+    let currentFilter = 'all';
+    let searchQuery = '';
+    const skillsGrid = document.getElementById('skillsGrid');
+    const skillSearch = document.getElementById('skillSearch');
+    const filterButtons = document.querySelectorAll('.explorer-controls .tab-btn');
+
+    function renderSkills(animate) {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = SKILLS.filter(s => {
+        const matchFilter =
+          currentFilter === 'all' ||
+          (currentFilter === 'native' && s.core === true) ||
+          (currentFilter === 'engineering' && s.core !== true) ||
+          (currentFilter === 'design' && s.cat === 'design') ||
+          (currentFilter === 'orchestration' && s.cat === 'orchestration');
+        const matchQuery = !q ||
+          s.name.toLowerCase().includes(q) ||
+          s.slug.toLowerCase().includes(q) ||
+          s.desc.toLowerCase().includes(q);
+        return matchFilter && matchQuery;
+      });
+
+      if (!filtered.length) {
+        skillsGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:48px 20px; color:var(--text-muted); border:1px dashed var(--border); border-radius:12px;">没有找到匹配的 Skill，请尝试更换筛选条件或关键词。</div>`;
+        return;
+      }
+
+      skillsGrid.innerHTML = filtered.map((s) => {
+        const idx = SKILLS.indexOf(s);
+        const typeBadge = s.core === true
+          ? '<span class="skill-tag native">原生核心</span>'
+          : '<span class="skill-tag native">原生</span>';
+        const statusBadge = s.installable
+          ? ''
+          : '<span class="skill-tag ref-only">仅参考不安装</span>';
+
+        return `
+          <button class="skill-card spotlight-card" data-skill-idx="${idx}" aria-label="查看 ${s.name} 详情">
+            <div class="skill-top">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">${typeBadge}${statusBadge}</div>
+            </div>
+            <div>
+              <div class="skill-name">${s.name}</div>
+              <div class="skill-slug">${s.slug}</div>
+            </div>
+            <p class="skill-desc">${s.desc}</p>
+            <span class="skill-more">查看详情 →</span>
+          </button>
+        `;
+      }).join('');
+
+      skillsGrid.querySelectorAll('.spotlight-card').forEach(attachTiltSpotlight);
+
+      if (animate && hasGSAP && !reducedMotion) {
+        gsap.fromTo(
+          '#skillsGrid .skill-card',
+          { opacity: 0, y: 18, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.35, stagger: 0.025, ease: 'power2.out', clearProps: 'transform,opacity' }
+        );
+      }
+    }
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderSkills(true);
+      });
+    });
+
+    skillSearch.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderSkills(true);
+    });
+
+    // 6. Modal with GSAP Spring Entrance
+    const modalBackdrop = document.getElementById('skillModalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalSlug = document.getElementById('modalSlug');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalBadgeRow = document.getElementById('modalBadgeRow');
+    const modalExtra = document.getElementById('modalExtra');
+    const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+    skillsGrid.addEventListener('click', (e) => {
+      const card = e.target.closest('.skill-card');
+      if (!card) return;
+      const item = SKILLS[Number(card.dataset.skillIdx)];
+      if (!item) return;
+
+      modalTitle.textContent = item.name;
+      modalSlug.textContent = `目录：skills/${item.slug}/`;
+      modalDesc.textContent = item.desc;
+      modalBadgeRow.innerHTML = '<span class="pill">原生 Skill</span>';
+      modalExtra.innerHTML = '安装状态：<strong style="color:var(--accent-green)">默认随 quick_install 自动安装（34 个可安装 Skill 之一）</strong>';
+
+      modalBackdrop.classList.add('open');
+      if (hasGSAP && !reducedMotion) {
+        gsap.fromTo('#skillModalBackdrop .modal',
+          { opacity: 0, scale: 0.9, y: 18 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.34, ease: 'back.out(1.4)' }
+        );
+      }
+    });
+
+    function closeModal() { modalBackdrop.classList.remove('open'); }
+    modalCloseBtn.addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    // 7. Showcase Tabs with GSAP Clip-Path Wipe
+    const showcaseBody = document.getElementById('showcaseBody');
+    const showcaseBtns = document.querySelectorAll('[data-showcase]');
+    function renderShowcase(key, animate) {
+      const data = SHOWCASE_DATA[key];
+      showcaseBody.innerHTML = data.left + data.right;
+      if (animate && hasGSAP && !reducedMotion) {
+        gsap.fromTo('#showcaseBody',
+          { opacity: 0, y: 12, clipPath: 'inset(0 0 18% 0)' },
+          { opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0)', duration: 0.38, ease: 'power2.out', clearProps: 'clipPath,transform' }
+        );
+      }
+    }
+    showcaseBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        showcaseBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderShowcase(btn.dataset.showcase, true);
+      });
+    });
+
+    // 8. Install Tabs + Copy
+    const installCode = document.getElementById('installCode');
+    const cmdBtns = document.querySelectorAll('[data-cmd]');
+    const copyCmdBtn = document.getElementById('copyCmdBtn');
+    const toast = document.getElementById('toast');
+
+    cmdBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        cmdBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        installCode.textContent = INSTALL_COMMANDS[btn.dataset.cmd];
+        if (hasGSAP && !reducedMotion) {
+          gsap.fromTo('#installCode', { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' });
+        }
+      });
+    });
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    copyCmdBtn.addEventListener('click', async () => {
+      const text = installCode.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('安装命令已复制到剪贴板');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('安装命令已复制到剪贴板');
+      }
+    });
+
+    // 9. Mobile Nav
+    const mobileNavBtn = document.getElementById('mobileNavBtn');
+    const mobileNavDrawer = document.getElementById('mobileNavDrawer');
+    mobileNavBtn.addEventListener('click', () => {
+      const open = mobileNavDrawer.style.display === 'block';
+      mobileNavDrawer.style.display = open ? 'none' : 'block';
+    });
+    document.querySelectorAll('.mobile-link').forEach(link => {
+      link.addEventListener('click', () => { mobileNavDrawer.style.display = 'none'; });
+    });
+
+    // Init
+    renderSkills(false);
+    renderShowcase('pipeline', false);
+    initGSAPAnimations();
+  </script>
+</body>
+</html>
